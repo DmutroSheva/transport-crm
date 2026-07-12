@@ -1,36 +1,86 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
 import AppEmptyState from '@/components/common/AppEmptyState.vue'
+import AppLoader from '@/components/common/AppLoader.vue'
 import AppPageHeader from '@/components/common/AppPageHeader.vue'
-import AppSearchField from '@/components/common/AppSearchField.vue'
-import StatusChip from '@/components/common/StatusChip.vue'
 
-const search = ref('')
-const confirmDialog = ref(false)
+import BookingCard from '@/components/bookings/BookingCard.vue'
+import BookingFilters from '@/components/bookings/BookingFilters.vue'
+import BookingsTable from '@/components/bookings/BookingsTable.vue'
+
+import { useBookingsStore } from '@/stores/bookings'
+
+const router = useRouter()
+const { mdAndUp } = useDisplay()
+
+const bookingsStore = useBookingsStore()
+
+const {
+  filteredBookings,
+  loading,
+  filters,
+  hasActiveFilters,
+} = storeToRefs(bookingsStore)
+
+const deleteDialog = ref(false)
+const bookingToDelete = ref(null)
 const deleting = ref(false)
 
+const bookingsCountText = computed(() => {
+  const count = filteredBookings.value.length
+
+  return `Найдено заявок: ${count}`
+})
+
+onMounted(() => {
+  bookingsStore.fetchBookings()
+})
+
 function createBooking() {
-  console.log('Создать заявку')
+  console.log('Переход к созданию заявки')
 }
 
-function searchBookings(value) {
-  console.log('Поиск:', value)
+function viewBooking(booking) {
+  console.log('Просмотр заявки:', booking.id)
 }
 
-async function confirmDelete() {
+function editBooking(booking) {
+  console.log('Редактирование заявки:', booking.id)
+}
+
+function requestDeleteBooking(booking) {
+  bookingToDelete.value = booking
+  deleteDialog.value = true
+}
+
+async function confirmDeleteBooking() {
+  if (!bookingToDelete.value) {
+    return
+  }
+
   deleting.value = true
 
   try {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 800)
-    })
+    await bookingsStore.deleteBooking(bookingToDelete.value.id)
 
-    confirmDialog.value = false
+    deleteDialog.value = false
+    bookingToDelete.value = null
   } finally {
     deleting.value = false
   }
+}
+
+function cancelDeleteBooking() {
+  bookingToDelete.value = null
+}
+
+function resetFilters() {
+  bookingsStore.resetFilters()
 }
 </script>
 
@@ -40,67 +90,128 @@ async function confirmDelete() {
       title="Заявки"
       description="Управление заявками пассажиров"
       action-text="Новая заявка"
+      action-icon="mdi-plus"
       @action="createBooking"
     />
 
-    <v-card class="app-card mb-6">
-      <v-card-text>
-        <v-row align="center">
-          <v-col
-            cols="12"
-            md="6"
-          >
-            <AppSearchField
-              v-model="search"
-              placeholder="Имя, телефон или номер заявки"
-              @search="searchBookings"
-            />
-          </v-col>
+    <BookingFilters
+      v-model:search="filters.search"
+      v-model:status="filters.status"
+      v-model:payment-status="filters.paymentStatus"
+      v-model:departure-date="filters.departureDate"
+      :loading="loading"
+      :has-active-filters="hasActiveFilters"
+      @reset="resetFilters"
+    />
 
-          <v-col
-            cols="12"
-            md="6"
-          >
-            <div class="d-flex flex-wrap ga-2">
-              <StatusChip status="new" />
-              <StatusChip status="confirmed" />
-              <StatusChip status="in_progress" />
-              <StatusChip status="completed" />
-              <StatusChip status="cancelled" />
-            </div>
-          </v-col>
-        </v-row>
-      </v-card-text>
-    </v-card>
+    <div class="bookings-summary">
+      <span class="text-body-2 text-medium-emphasis">
+        {{ bookingsCountText }}
+      </span>
 
-    <v-card class="app-card">
+      <v-chip
+        v-if="hasActiveFilters"
+        color="primary"
+        variant="tonal"
+        size="small"
+        prepend-icon="mdi-filter-outline"
+      >
+        Применены фильтры
+      </v-chip>
+    </div>
+
+    <AppLoader
+      v-if="loading && !filteredBookings.length"
+      text="Загрузка заявок..."
+      full-height
+    />
+
+    <template v-else-if="filteredBookings.length">
+      <v-card
+        v-if="mdAndUp"
+        class="app-card"
+      >
+        <BookingsTable
+          :bookings="filteredBookings"
+          :loading="loading"
+          @view="viewBooking"
+          @edit="editBooking"
+          @delete="requestDeleteBooking"
+        />
+      </v-card>
+
+      <div
+        v-else
+        class="bookings-mobile-list"
+      >
+        <BookingCard
+          v-for="booking in filteredBookings"
+          :key="booking.id"
+          :booking="booking"
+          @view="viewBooking"
+          @edit="editBooking"
+          @delete="requestDeleteBooking"
+        />
+      </div>
+    </template>
+
+    <v-card
+      v-else
+      class="app-card"
+    >
       <AppEmptyState
-        icon="mdi-clipboard-text-outline"
+        icon="mdi-clipboard-text-search-outline"
         title="Заявки не найдены"
-        description="Попробуйте изменить параметры поиска или создайте новую заявку."
-        action-text="Создать заявку"
-        @action="createBooking"
+        description="Попробуйте изменить параметры поиска или сбросить фильтры."
+        :action-text="hasActiveFilters ? 'Сбросить фильтры' : 'Создать заявку'"
+        :action-icon="
+          hasActiveFilters
+            ? 'mdi-filter-remove-outline'
+            : 'mdi-plus'
+        "
+        @action="
+          hasActiveFilters
+            ? resetFilters()
+            : createBooking()
+        "
       />
-
-      <v-card-actions class="justify-center pb-6">
-        <v-btn
-          color="error"
-          variant="tonal"
-          prepend-icon="mdi-delete-outline"
-          @click="confirmDialog = true"
-        >
-          Проверить диалог
-        </v-btn>
-      </v-card-actions>
     </v-card>
 
     <AppConfirmDialog
-      v-model="confirmDialog"
-      title="Удалить тестовую заявку?"
-      message="Это демонстрация работы общего диалога подтверждения."
+      v-model="deleteDialog"
+      title="Удалить заявку?"
+      :message="
+        bookingToDelete
+          ? `Заявка ${bookingToDelete.number} пассажира ${bookingToDelete.passenger.fullName} будет удалена.`
+          : ''
+      "
       confirm-text="Удалить"
+      confirm-color="error"
       :loading="deleting"
-      @confirm="confirmDelete"
+      @confirm="confirmDeleteBooking"
+      @cancel="cancelDeleteBooking"
     />
   </div>
 </template>
+
+<style scoped>
+.bookings-summary {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bookings-mobile-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 600px) and (max-width: 959px) {
+  .bookings-mobile-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

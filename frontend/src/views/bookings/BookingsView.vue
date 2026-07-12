@@ -1,42 +1,106 @@
+<script setup>
+import { ref } from 'vue'
+
+import AppConfirmDialog from '@/components/common/AppConfirmDialog.vue'
+import AppEmptyState from '@/components/common/AppEmptyState.vue'
+import AppPageHeader from '@/components/common/AppPageHeader.vue'
+import AppSearchField from '@/components/common/AppSearchField.vue'
+import StatusChip from '@/components/common/StatusChip.vue'
+
+const search = ref('')
+const confirmDialog = ref(false)
+const deleting = ref(false)
+
+function createBooking() {
+  console.log('Создать заявку')
+}
+
+function searchBookings(value) {
+  console.log('Поиск:', value)
+}
+
+async function confirmDelete() {
+  deleting.value = true
+
+  try {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 800)
+    })
+
+    confirmDialog.value = false
+  } finally {
+    deleting.value = false
+  }
+}
+</script>
+
 <template>
   <div class="page">
-    <header class="page-header">
-      <div>
-        <h1 class="page-title">
-          Заявки
-        </h1>
+    <AppPageHeader
+      title="Заявки"
+      description="Управление заявками пассажиров"
+      action-text="Новая заявка"
+      @action="createBooking"
+    />
 
-        <p class="page-description">
-          Управление заявками пассажиров
-        </p>
-      </div>
+    <v-card class="app-card mb-6">
+      <v-card-text>
+        <v-row align="center">
+          <v-col
+            cols="12"
+            md="6"
+          >
+            <AppSearchField
+              v-model="search"
+              placeholder="Имя, телефон или номер заявки"
+              @search="searchBookings"
+            />
+          </v-col>
 
-      <v-btn
-        color="primary"
-        prepend-icon="mdi-plus"
-        class="mobile-full-width"
-      >
-        Новая заявка
-      </v-btn>
-    </header>
-
-    <v-card class="app-card">
-      <v-card-text class="pa-8 text-center">
-        <v-icon
-          icon="mdi-clipboard-text-outline"
-          size="64"
-          color="primary"
-          class="mb-4"
-        />
-
-        <h2 class="text-h6 font-weight-bold">
-          Раздел заявок
-        </h2>
-
-        <p class="text-body-2 text-medium-emphasis mt-2">
-          Здесь будет таблица и карточки заявок.
-        </p>
+          <v-col
+            cols="12"
+            md="6"
+          >
+            <div class="d-flex flex-wrap ga-2">
+              <StatusChip status="new" />
+              <StatusChip status="confirmed" />
+              <StatusChip status="in_progress" />
+              <StatusChip status="completed" />
+              <StatusChip status="cancelled" />
+            </div>
+          </v-col>
+        </v-row>
       </v-card-text>
     </v-card>
+
+    <v-card class="app-card">
+      <AppEmptyState
+        icon="mdi-clipboard-text-outline"
+        title="Заявки не найдены"
+        description="Попробуйте изменить параметры поиска или создайте новую заявку."
+        action-text="Создать заявку"
+        @action="createBooking"
+      />
+
+      <v-card-actions class="justify-center pb-6">
+        <v-btn
+          color="error"
+          variant="tonal"
+          prepend-icon="mdi-delete-outline"
+          @click="confirmDialog = true"
+        >
+          Проверить диалог
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+
+    <AppConfirmDialog
+      v-model="confirmDialog"
+      title="Удалить тестовую заявку?"
+      message="Это демонстрация работы общего диалога подтверждения."
+      confirm-text="Удалить"
+      :loading="deleting"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>

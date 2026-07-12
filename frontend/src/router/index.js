@@ -92,6 +92,38 @@ const routes = [
         },
       },
       {
+  path: 'passengers/create',
+  name: 'passenger-create',
+  component: () =>
+    import('@/views/passengers/PassengerCreateView.vue'),
+  meta: {
+    title: 'Новый пассажир',
+    requiresAuth: true,
+  },
+},
+
+{
+  path: 'passengers/:id',
+  name: 'passenger-details',
+  component: () =>
+    import('@/views/passengers/PassengerDetailsView.vue'),
+  meta: {
+    title: 'Карточка пассажира',
+    requiresAuth: true,
+  },
+},
+
+{
+  path: 'passengers/:id/edit',
+  name: 'passenger-edit',
+  component: () =>
+    import('@/views/passengers/PassengerEditView.vue'),
+  meta: {
+    title: 'Редактирование пассажира',
+    requiresAuth: true,
+  },
+},
+      {
         path: 'drivers',
         name: 'drivers',
         component: () => import('@/views/drivers/DriversView.vue'),

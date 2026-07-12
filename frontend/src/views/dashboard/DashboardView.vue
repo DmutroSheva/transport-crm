@@ -77,6 +77,7 @@ const trips = [
         color="primary"
         prepend-icon="mdi-plus"
         class="mobile-full-width"
+        :to="{ name: 'booking-create' }"
       >
         Новая заявка
       </v-btn>

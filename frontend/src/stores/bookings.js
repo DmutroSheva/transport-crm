@@ -301,6 +301,109 @@ export const useBookingsStore = defineStore('bookings', {
       }
     },
 
+    generateBookingNumber() {
+  const currentYear = new Date().getFullYear()
+
+  const maxNumber = this.bookings.reduce((maximum, booking) => {
+    const numericPart = Number(
+      String(booking.number).split('-').at(-1),
+    )
+
+    return Number.isNaN(numericPart)
+      ? maximum
+      : Math.max(maximum, numericPart)
+  }, 0)
+
+  return `BK-${currentYear}-${String(maxNumber + 1).padStart(4, '0')}`
+},
+
+async createBooking(payload) {
+  this.loading = true
+
+  try {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600)
+    })
+
+    const nextId = this.bookings.length
+      ? Math.max(...this.bookings.map((booking) => booking.id)) + 1
+      : 1
+
+    const booking = {
+      id: nextId,
+      number: this.generateBookingNumber(),
+
+      passenger: {
+        id: Date.now(),
+        fullName: payload.passenger.fullName,
+        phone: payload.passenger.phone,
+      },
+
+      route: payload.route,
+      departureDate: payload.departureDate,
+      departureTime: payload.departureTime,
+      pickupLocation: payload.pickupLocation,
+      dropoffLocation: payload.dropoffLocation,
+      seats: [...payload.seats],
+      passengerCount: Number(payload.passengerCount),
+      totalPrice: Number(payload.totalPrice),
+      status: payload.status ?? 'new',
+      paymentStatus: payload.paymentStatus ?? 'unpaid',
+      operator: payload.operator ?? 'Дмитрий Шевченко',
+      createdAt: new Date().toISOString(),
+      comment: payload.comment ?? '',
+    }
+
+    this.bookings.unshift(booking)
+
+    return booking
+  } finally {
+    this.loading = false
+  }
+},
+
+async updateBooking(id, payload) {
+  this.loading = true
+
+  try {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600)
+    })
+
+    const booking = this.getBookingById(id)
+
+    if (!booking) {
+      throw new Error('Заявка не найдена')
+    }
+
+    Object.assign(booking, {
+      passenger: {
+        ...booking.passenger,
+        fullName: payload.passenger.fullName,
+        phone: payload.passenger.phone,
+      },
+
+      route: payload.route,
+      departureDate: payload.departureDate,
+      departureTime: payload.departureTime,
+      pickupLocation: payload.pickupLocation,
+      dropoffLocation: payload.dropoffLocation,
+      seats: [...payload.seats],
+      passengerCount: Number(payload.passengerCount),
+      totalPrice: Number(payload.totalPrice),
+      status: payload.status,
+      paymentStatus: payload.paymentStatus,
+      operator: payload.operator ?? booking.operator,
+      comment: payload.comment ?? '',
+      updatedAt: new Date().toISOString(),
+    })
+
+    return booking
+  } finally {
+    this.loading = false
+  }
+},
+
     async deleteBooking(id) {
       this.loading = true
 

@@ -18,6 +18,7 @@ import { useBookingsStore } from '@/stores/bookings'
 const router = useRouter()
 const { mdAndUp } = useDisplay()
 
+
 const bookingsStore = useBookingsStore()
 
 const {
@@ -42,17 +43,28 @@ onMounted(() => {
 })
 
 function createBooking() {
-  console.log('Переход к созданию заявки')
+  router.push({
+    name: 'booking-create',
+  })
 }
 
 function viewBooking(booking) {
-  console.log('Просмотр заявки:', booking.id)
+  router.push({
+    name: 'booking-details',
+    params: {
+      id: booking.id,
+    },
+  })
 }
 
 function editBooking(booking) {
-  console.log('Редактирование заявки:', booking.id)
+  router.push({
+    name: 'booking-edit',
+    params: {
+      id: booking.id,
+    },
+  })
 }
-
 function requestDeleteBooking(booking) {
   bookingToDelete.value = booking
   deleteDialog.value = true

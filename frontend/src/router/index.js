@@ -43,6 +43,37 @@ const routes = [
         },
       },
       {
+  path: 'bookings/create',
+  name: 'booking-create',
+  component: () => import('@/views/bookings/BookingCreateView.vue'),
+  meta: {
+    title: 'Новая заявка',
+    requiresAuth: true,
+  },
+},
+
+{
+  path: 'bookings/:id',
+  name: 'booking-details',
+  component: () => import('@/views/bookings/BookingDetailsView.vue'),
+  props: true,
+  meta: {
+    title: 'Просмотр заявки',
+    requiresAuth: true,
+  },
+},
+
+{
+  path: 'bookings/:id/edit',
+  name: 'booking-edit',
+  component: () => import('@/views/bookings/BookingEditView.vue'),
+  props: true,
+  meta: {
+    title: 'Редактирование заявки',
+    requiresAuth: true,
+  },
+},
+      {
         path: 'trips',
         name: 'trips',
         component: () => import('@/views/trips/TripsView.vue'),

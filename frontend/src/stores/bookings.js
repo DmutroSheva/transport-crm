@@ -334,10 +334,10 @@ async createBooking(payload) {
       number: this.generateBookingNumber(),
 
       passenger: {
-        id: Date.now(),
-        fullName: payload.passenger.fullName,
-        phone: payload.passenger.phone,
-      },
+  id: payload.passenger.id ?? Date.now(),
+  fullName: payload.passenger.fullName,
+  phone: payload.passenger.phone,
+},
 
       route: payload.route,
       departureDate: payload.departureDate,
@@ -378,10 +378,14 @@ async updateBooking(id, payload) {
 
     Object.assign(booking, {
       passenger: {
-        ...booking.passenger,
-        fullName: payload.passenger.fullName,
-        phone: payload.passenger.phone,
-      },
+  id:
+    payload.passenger.id ??
+    booking.passenger?.id ??
+    Date.now(),
+
+  fullName: payload.passenger.fullName,
+  phone: payload.passenger.phone,
+},
 
       route: payload.route,
       departureDate: payload.departureDate,

@@ -1,27 +1,38 @@
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import AppPageHeader from '@/components/common/AppPageHeader.vue'
 import BookingForm from '@/components/bookings/BookingForm.vue'
 
 import { useBookingsStore } from '@/stores/bookings'
 
+const route = useRoute()
 const router = useRouter()
 const bookingsStore = useBookingsStore()
 
 const saving = ref(false)
 const errorMessage = ref('')
 
+const initialPassengerId = computed(() => {
+  const value = Number(route.query.passengerId)
+
+  return Number.isFinite(value) && value > 0
+    ? value
+    : null
+})
+
 async function createBooking(payload) {
   saving.value = true
   errorMessage.value = ''
 
   try {
-    const booking = await bookingsStore.createBooking(payload)
+    const booking =
+      await bookingsStore.createBooking(payload)
 
     await router.push({
       name: 'booking-details',
+
       params: {
         id: booking.id,
       },
@@ -43,6 +54,16 @@ async function createBooking(payload) {
 function cancel() {
   router.push({
     name: 'bookings',
+  })
+}
+
+function createPassenger() {
+  router.push({
+    name: 'passenger-create',
+
+    query: {
+      returnTo: 'booking-create',
+    },
   })
 }
 </script>
@@ -81,8 +102,10 @@ function cancel() {
       submit-text="Создать заявку"
       :loading="saving"
       :show-status="false"
+      :initial-passenger-id="initialPassengerId"
       @submit="createBooking"
       @cancel="cancel"
+      @create-passenger="createPassenger"
     />
   </div>
 </template>

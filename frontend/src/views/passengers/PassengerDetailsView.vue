@@ -9,10 +9,12 @@ import AppPageHeader from '@/components/common/AppPageHeader.vue'
 import StatusChip from '@/components/common/StatusChip.vue'
 
 import { usePassengersStore } from '@/stores/passengers'
+import { useBookingsStore } from '@/stores/bookings'
 
 const route = useRoute()
 const router = useRouter()
 const passengersStore = usePassengersStore()
+const bookingsStore = useBookingsStore()
 
 const initializing = ref(true)
 const deleteDialog = ref(false)
@@ -36,9 +38,18 @@ const successMessage = computed(() => {
   return ''
 })
 
+const passengerBookings = computed(() => {
+  return bookingsStore.bookings.filter((booking) => {
+    return booking.passenger?.id === passengerId.value
+  })
+})
+
 onMounted(async () => {
   try {
-    await passengersStore.fetchPassengers()
+    await Promise.all([
+  passengersStore.fetchPassengers(),
+  bookingsStore.fetchBookings(),
+])
   } finally {
     initializing.value = false
   }
@@ -61,7 +72,15 @@ function formatMoney(value) {
     maximumFractionDigits: 0,
   }).format(value ?? 0)
 }
+function createBooking() {
+  router.push({
+    name: 'booking-create',
 
+    query: {
+      passengerId: passengerId.value,
+    },
+  })
+}
 function editPassenger() {
   router.push({
     name: 'passenger-edit',
@@ -115,6 +134,14 @@ async function deletePassenger() {
           >
             К списку
           </v-btn>
+
+          <v-btn
+  color="success"
+  prepend-icon="mdi-clipboard-plus-outline"
+  @click="createBooking"
+>
+  Создать заявку
+</v-btn>
 
           <v-btn
             variant="tonal"
@@ -256,6 +283,85 @@ async function deletePassenger() {
                 Комментарий
               </span>
             </v-card-title>
+
+            <v-card class="app-card mt-5">
+  <v-card-title class="pa-4 pa-md-5">
+    <div class="d-flex align-center justify-space-between ga-3">
+      <div class="d-flex align-center ga-3">
+        <v-avatar
+          color="info"
+          variant="tonal"
+        >
+          <v-icon icon="mdi-bus-clock" />
+        </v-avatar>
+
+        <div>
+          <div class="text-subtitle-1 font-weight-bold">
+            История заявок
+          </div>
+
+          <div class="text-caption text-medium-emphasis">
+            Всего заявок: {{ passengerBookings.length }}
+          </div>
+        </div>
+      </div>
+
+      <v-btn
+        variant="text"
+        color="primary"
+        prepend-icon="mdi-plus"
+        @click="createBooking"
+      >
+        Новая заявка
+      </v-btn>
+    </div>
+  </v-card-title>
+
+  <v-divider />
+
+  <v-list
+    v-if="passengerBookings.length"
+    lines="three"
+  >
+    <template
+      v-for="(booking, index) in passengerBookings"
+      :key="booking.id"
+    >
+      <v-list-item
+        :title="booking.route"
+        :subtitle="
+          `${booking.departureDate} · ${booking.departureTime} · ${booking.number}`
+        "
+        prepend-icon="mdi-ticket-confirmation-outline"
+        @click="
+          router.push({
+            name: 'booking-details',
+            params: {
+              id: booking.id,
+            },
+          })
+        "
+      >
+        <template #append>
+          <StatusChip :status="booking.status" />
+        </template>
+      </v-list-item>
+
+      <v-divider
+        v-if="index < passengerBookings.length - 1"
+      />
+    </template>
+  </v-list>
+
+  <AppEmptyState
+    v-else
+    icon="mdi-bus-alert"
+    title="Поездок пока нет"
+    description="Для этого пассажира ещё не создано ни одной заявки."
+    action-text="Создать заявку"
+    @action="createBooking"
+  />
+</v-card>
 
             <v-divider />
 

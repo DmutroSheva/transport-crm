@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import AppPageHeader from '@/components/common/AppPageHeader.vue'
 import PassengerForm from '@/components/passengers/PassengerForm.vue'
@@ -8,6 +8,7 @@ import PassengerForm from '@/components/passengers/PassengerForm.vue'
 import { usePassengersStore } from '@/stores/passengers'
 
 const router = useRouter()
+const route = useRoute()
 const passengersStore = usePassengersStore()
 
 const saving = ref(false)
@@ -21,16 +22,29 @@ async function createPassenger(payload) {
     const passenger =
       await passengersStore.createPassenger(payload)
 
-    await router.push({
-      name: 'passenger-details',
-      params: {
-        id: passenger.id,
-      },
+    if (route.query.returnTo === 'booking-create') {
+  await router.push({
+    name: 'booking-create',
 
-      query: {
-        created: '1',
-      },
-    })
+    query: {
+      passengerId: passenger.id,
+    },
+  })
+
+  return
+}
+
+await router.push({
+  name: 'passenger-details',
+
+  params: {
+    id: passenger.id,
+  },
+
+  query: {
+    created: '1',
+  },
+})
   } catch (error) {
     errorMessage.value =
       error instanceof Error
@@ -42,6 +56,14 @@ async function createPassenger(payload) {
 }
 
 function cancel() {
+  if (route.query.returnTo === 'booking-create') {
+    router.push({
+      name: 'booking-create',
+    })
+
+    return
+  }
+
   router.push({
     name: 'passengers',
   })

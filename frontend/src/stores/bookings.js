@@ -339,6 +339,7 @@ async createBooking(payload) {
   phone: payload.passenger.phone,
 },
 
+      routeId: payload.routeId,
       route: payload.route,
       departureDate: payload.departureDate,
       departureTime: payload.departureTime,
@@ -387,6 +388,7 @@ async updateBooking(id, payload) {
   phone: payload.passenger.phone,
 },
 
+      routeId: payload.routeId,
       route: payload.route,
       departureDate: payload.departureDate,
       departureTime: payload.departureTime,

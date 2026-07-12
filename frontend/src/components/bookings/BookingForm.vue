@@ -7,6 +7,7 @@ import {
   watch,
 } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useRoutesStore } from '@/stores/routes'
 
 import BookingStatusSelect from '@/components/bookings/BookingStatusSelect.vue'
 
@@ -47,6 +48,7 @@ const emit = defineEmits([
 ])
 
 const passengersStore = usePassengersStore()
+const routesStore = useRoutesStore()
 
 const {
   activePassengers,
@@ -60,6 +62,7 @@ const defaultForm = {
   passengerId: null,
   passengerFullName: '',
   passengerPhone: '',
+  routeId: null,
   route: '',
   departureDate: '',
   departureTime: '',
@@ -78,14 +81,6 @@ const form = reactive({
   ...defaultForm,
 })
 
-const routeOptions = [
-  'Харьков — Киев',
-  'Харьков — Полтава',
-  'Харьков — Днепр',
-  'Харьков — Сумы',
-  'Харьков — Одесса',
-  'Харьков — Запорожье',
-]
 
 const seatOptions = Array.from(
   {
@@ -141,7 +136,10 @@ const selectedSeatsText = computed(() => {
 const requiredRule = (value) => {
   return Boolean(String(value ?? '').trim()) || 'Поле обязательно'
 }
-
+const {
+  routeOptions,
+  loading: routesLoading,
+} = storeToRefs(routesStore)
 const phoneRules = [
   requiredRule,
 
@@ -182,7 +180,10 @@ const passengerCountRules = [
 ]
 
 onMounted(async () => {
-  await passengersStore.fetchPassengers()
+  await Promise.all([
+  passengersStore.fetchPassengers(),
+  routesStore.fetchRoutes(),
+])
 
   if (props.initialPassengerId) {
     selectPassengerById(props.initialPassengerId)
@@ -206,6 +207,7 @@ watch(
         booking.passenger?.fullName ?? '',
       passengerPhone:
         booking.passenger?.phone ?? '',
+        routeId: booking.routeId ?? null,
       route: booking.route ?? '',
       departureDate: booking.departureDate ?? '',
       departureTime: booking.departureTime ?? '',
@@ -224,6 +226,39 @@ watch(
   },
   {
     immediate: true,
+  },
+)
+watch(
+  () => form.routeId,
+  (routeId) => {
+    if (!routeId) {
+      form.route = ''
+      return
+    }
+
+    const selectedRoute =
+      routesStore.getRouteById(routeId)
+
+    if (!selectedRoute) {
+      return
+    }
+
+    form.route =
+      `${selectedRoute.departureCity} — ${selectedRoute.arrivalCity}`
+
+    if (!form.totalPrice) {
+      form.totalPrice = selectedRoute.basePrice
+    }
+
+    if (!form.pickupLocation) {
+      form.pickupLocation =
+        selectedRoute.departureCity
+    }
+
+    if (!form.dropoffLocation) {
+      form.dropoffLocation =
+        selectedRoute.arrivalCity
+    }
   },
 )
 
@@ -315,7 +350,7 @@ async function submitForm() {
       fullName: form.passengerFullName.trim(),
       phone: form.passengerPhone.trim(),
     },
-
+routeId: form.routeId,
     route: form.route,
     departureDate: form.departureDate,
     departureTime: form.departureTime,
@@ -385,50 +420,46 @@ async function submitForm() {
           <template v-if="passengerMode === 'existing'">
             <v-col cols="12">
               <v-autocomplete
-                v-model="form.passengerId"
-                :items="passengerOptions"
-                item-title="title"
-                item-value="id"
-                label="Найти пассажира"
-                placeholder="Введите имя или номер телефона"
-                prepend-inner-icon="mdi-account-search-outline"
-                :loading="passengersLoading"
-                :rules="[requiredRule]"
-                clearable
-                no-data-text="Пассажиры не найдены"
-                @click:clear="clearSelectedPassenger"
-              >
-                <template #item="{ props: itemProps, item }">
-                  <v-list-item
-                    v-bind="itemProps"
-                    :title="item.raw.title"
-                    :subtitle="item.raw.subtitle"
-                  >
-                    <template #prepend>
-                      <v-avatar
-                        color="primary"
-                        variant="tonal"
-                        size="38"
-                      >
-                        <v-icon
-                          icon="mdi-account-outline"
-                          size="20"
-                        />
-                      </v-avatar>
-                    </template>
-                  </v-list-item>
-                </template>
+  v-model="form.routeId"
+  :items="routeOptions"
+  item-title="title"
+  item-value="id"
+  label="Маршрут"
+  prepend-inner-icon="mdi-map-marker-path"
+  :loading="routesLoading"
+  :rules="[requiredRule]"
+  clearable
+  no-data-text="Активные маршруты не найдены"
+>
+  <template #item="{ props: itemProps, item }">
+    <v-list-item
+      v-bind="itemProps"
+      :title="item.raw.title"
+      :subtitle="item.raw.subtitle"
+    >
+      <template #prepend>
+        <v-avatar
+          color="info"
+          variant="tonal"
+          size="38"
+        >
+          <v-icon
+            icon="mdi-map-marker-path"
+            size="20"
+          />
+        </v-avatar>
+      </template>
+    </v-list-item>
+  </template>
 
-                <template #selection="{ item }">
-                  <div class="selected-passenger">
-                    <strong>{{ item.raw.title }}</strong>
+  <template #selection="{ item }">
+    <div class="selected-route">
+      <strong>{{ item.raw.title }}</strong>
 
-                    <span>
-                      {{ item.raw.subtitle }}
-                    </span>
-                  </div>
-                </template>
-              </v-autocomplete>
+      <span>{{ item.raw.subtitle }}</span>
+    </div>
+  </template>
+</v-autocomplete>
             </v-col>
 
             <v-col
@@ -741,7 +772,16 @@ async function submitForm() {
   color: var(--app-text-secondary);
   font-size: 12px;
 }
+.selected-route {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
 
+.selected-route span {
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
 .booking-form-actions {
   display: flex;
   justify-content: flex-end;

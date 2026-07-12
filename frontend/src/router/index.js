@@ -150,6 +150,27 @@ const routes = [
           requiresAuth: true,
         },
       },
+      {
+  path: 'routes/create',
+  name: 'route-create',
+  component: () =>
+    import('@/views/routes/RouteCreateView.vue'),
+  meta: {
+    title: 'Новый маршрут',
+    requiresAuth: true,
+  },
+},
+
+{
+  path: 'routes/:id/edit',
+  name: 'route-edit',
+  component: () =>
+    import('@/views/routes/RouteEditView.vue'),
+  meta: {
+    title: 'Редактирование маршрута',
+    requiresAuth: true,
+  },
+},
     ],
   },
 

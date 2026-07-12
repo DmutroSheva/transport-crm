@@ -1,0 +1,27 @@
+:root {
+  --app-sidebar-width: 264px;
+  --app-sidebar-rail-width: 72px;
+  --app-topbar-height: 64px;
+  --app-mobile-navigation-height: 68px;
+
+  --app-background: #f4f6f8;
+  --app-surface: #ffffff;
+
+  --app-text-primary: #1f2937;
+  --app-text-secondary: #667085;
+
+  --app-border-color: rgba(15, 23, 42, 0.08);
+
+  --app-radius-small: 8px;
+  --app-radius-medium: 12px;
+  --app-radius-large: 18px;
+
+  --app-shadow-small:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 1px 3px rgba(15, 23, 42, 0.06);
+
+  --app-shadow-medium:
+    0 4px 12px rgba(15, 23, 42, 0.08);
+
+  --app-transition: 0.2s ease;
+}

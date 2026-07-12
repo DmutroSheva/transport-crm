@@ -33,6 +33,60 @@ const routes = [
           requiresAuth: true,
         },
       },
+      {
+        path: 'bookings',
+        name: 'bookings',
+        component: () => import('@/views/bookings/BookingsView.vue'),
+        meta: {
+          title: 'Заявки',
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'trips',
+        name: 'trips',
+        component: () => import('@/views/trips/TripsView.vue'),
+        meta: {
+          title: 'Рейсы',
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'passengers',
+        name: 'passengers',
+        component: () => import('@/views/passengers/PassengersView.vue'),
+        meta: {
+          title: 'Пассажиры',
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'drivers',
+        name: 'drivers',
+        component: () => import('@/views/drivers/DriversView.vue'),
+        meta: {
+          title: 'Водители',
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'vehicles',
+        name: 'vehicles',
+        component: () => import('@/views/vehicles/VehiclesView.vue'),
+        meta: {
+          title: 'Транспорт',
+          requiresAuth: true,
+        },
+      },
+      {
+        path: 'routes',
+        name: 'routes',
+        component: () => import('@/views/routes/RoutesView.vue'),
+        meta: {
+          title: 'Маршруты',
+          requiresAuth: true,
+        },
+      },
     ],
   },
 
@@ -53,18 +107,18 @@ const router = createRouter({
   scrollBehavior() {
     return {
       top: 0,
-      behavior: 'smooth',
     }
   },
 })
 
 router.beforeEach((to) => {
   const appName = import.meta.env.VITE_APP_NAME || 'Transport CRM'
-  const pageTitle = to.meta.title
 
-  document.title = pageTitle
-    ? `${pageTitle} — ${appName}`
+  document.title = to.meta.title
+    ? `${to.meta.title} — ${appName}`
     : appName
+
+  return true
 })
 
 export default router
